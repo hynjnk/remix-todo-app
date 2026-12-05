@@ -1,12 +1,14 @@
 node_modules
+*.tsbuildinfo
 
 /.cache
-/functions/\[\[path\]\].js
-/functions/\[\[path\]\].js.map
-/functions/metafile.*
-/functions/version.txt
-/public/build
+/.react-router
+/build
 /coverage
+/public/build
+/playwright-report
+/test-results
+/worker-configuration.d.ts
 
 # Cloudflare
 .dev.vars

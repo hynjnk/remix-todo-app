@@ -1,25 +1,23 @@
-/**
- * @vitest-environment jsdom
- */
-import { json } from "@remix-run/cloudflare";
-import { createRemixStub } from "@remix-run/testing";
 import { render, screen } from "@testing-library/react";
+import { createRoutesStub } from "react-router";
 import { expect, test } from "vitest";
+
 import Index from "./_index";
 
-test("render landing page", async () => {
-  const RemixStub = createRemixStub([
+const renderIndex = (error: { message: string } | null) => {
+  const Stub = createRoutesStub([
     {
       path: "/",
       Component: Index,
-      loader: async () =>
-        json({
-          error: null,
-        }),
+      loader: () => ({ error }),
     },
   ]);
 
-  render(<RemixStub />);
+  render(<Stub initialEntries={["/"]} />);
+};
+
+test("render landing page", async () => {
+  renderIndex(null);
 
   await screen.findByRole("heading", { level: 1, name: "Remix Todo App" });
   await screen.findByText(/Simple todo app .*/);
@@ -34,20 +32,7 @@ test("render landing page", async () => {
 });
 
 test("render login error message if present", async () => {
-  const RemixStub = createRemixStub([
-    {
-      path: "/",
-      Component: Index,
-      loader: async () =>
-        json({
-          error: {
-            message: "Login failed",
-          },
-        }),
-    },
-  ]);
-
-  render(<RemixStub />);
+  renderIndex({ message: "Login failed" });
 
   await screen.findByText("Login failed");
 });

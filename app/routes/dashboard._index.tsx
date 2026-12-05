@@ -1,17 +1,23 @@
 import { getFormProps, getInputProps, useForm } from "@conform-to/react";
-import { parseWithZod } from "@conform-to/zod";
-import type { LoaderFunctionArgs } from "@remix-run/cloudflare";
-import { useFetcher, useLoaderData } from "@remix-run/react";
+import { parseWithZod } from "@conform-to/zod/v4";
 import { Check, Loader2, X } from "lucide-react";
+import {
+  useFetcher,
+  useLoaderData,
+  type LoaderFunctionArgs,
+} from "react-router";
+
 import { Button } from "~/components/ui/button";
 import { Input } from "~/components/ui/input";
+import { getAppEnv } from "~/context";
 import { getTodoRepository } from "~/repositories/todo.server";
 import { getUser } from "~/services/auth.server";
 import { TODO_TEXT_MAX_LENGTH, todoCreationSchema, type action } from "./todos";
 
 export const loader = async ({ request, context }: LoaderFunctionArgs) => {
   const user = await getUser({ request, context });
-  const todoRepo = getTodoRepository(context);
+  const env = getAppEnv(context);
+  const todoRepo = getTodoRepository(env);
   const [incompleteTodos, completedTodos] = await Promise.all([
     todoRepo.list(user.id, false),
     todoRepo.list(user.id, true),
@@ -80,7 +86,7 @@ const TodoCreationForm = () => {
               {...getInputProps(fields.text, { type: "text" })}
             />
             {fields.text.errors?.map((error) => (
-              <p className="ml-2 mt-1 text-sm text-red-700" key={error}>
+              <p className="mt-1 ml-2 text-sm text-red-700" key={error}>
                 {error}
               </p>
             ))}
@@ -123,7 +129,7 @@ const TodoCompletionForm = ({ todoId }: { todoId: string }) => {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="h-4 w-4 shrink-0 rounded-sm border border-primary text-background ring-offset-background hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="h-4 w-4 shrink-0 rounded-sm border border-primary text-background ring-offset-background hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
         >
           <Check aria-label="Complete" className="h-4 w-4" />
         </button>
@@ -153,7 +159,7 @@ const TodoUncompletionForm = ({ todoId }: { todoId: string }) => {
         <button
           type="submit"
           disabled={isSubmitting}
-          className="h-4 w-4 shrink-0 rounded-sm border border-gray-500 text-gray-500 ring-offset-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-500 focus-visible:ring-ring focus-visible:ring-offset-2"
+          className="h-4 w-4 shrink-0 rounded-sm border border-gray-500 text-gray-500 ring-offset-background focus-visible:ring-2 focus-visible:ring-gray-500 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
         >
           <Check aria-label="Uncomplete" className="h-4 w-4" />
         </button>

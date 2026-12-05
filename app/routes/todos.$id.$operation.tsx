@@ -1,5 +1,7 @@
-import { redirect, type ActionFunctionArgs } from "@remix-run/cloudflare";
+import { redirect, type ActionFunctionArgs } from "react-router";
 import { z } from "zod";
+
+import { getAppEnv } from "~/context";
 import { getTodoRepository } from "~/repositories/todo.server";
 import { getUser } from "~/services/auth.server";
 
@@ -13,21 +15,19 @@ export const action = async ({
   context,
   params,
 }: ActionFunctionArgs) => {
-  console.log("todo.$id.$operation.tsx action called");
-  // Authenticate
   const user = await getUser({ request, context });
+  const env = getAppEnv(context);
 
-  // Validate path params
   const { id, operation } = await paramsSchema
     .parseAsync(params)
     .catch((error) => {
       console.error("Failed to parse params", error);
-      throw new Response(error, {
+      throw new Response("Invalid todo operation", {
         status: 400,
       });
     });
 
-  const result = await getTodoRepository(context)[operation](user.id, id);
+  const result = await getTodoRepository(env)[operation](user.id, id);
   if (result.error) {
     console.error(`Failed to ${operation} todo`, result.error);
     return new Response(null, {
@@ -35,6 +35,5 @@ export const action = async ({
     });
   }
 
-  console.log(`Successfully ${operation} todo ${id}`);
   return redirect("/dashboard");
 };

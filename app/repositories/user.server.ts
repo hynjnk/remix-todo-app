@@ -1,22 +1,18 @@
-import { type AppLoadContext } from "@remix-run/cloudflare";
 import { sql } from "drizzle-orm";
+
 import { getDb } from "~/db/client.server";
 import { users } from "~/db/schema";
+import type { AppEnv } from "~/env.server";
 
-let _userRepository: UserRepository | undefined;
-
-export const getUserRepository = (context: AppLoadContext) => {
-  if (_userRepository) return _userRepository;
-
-  _userRepository = new UserRepository(context);
-  return _userRepository;
-};
+export function getUserRepository(env: AppEnv) {
+  return new UserRepository(env);
+}
 
 class UserRepository {
   private readonly db: ReturnType<typeof getDb>;
 
-  constructor(context: AppLoadContext) {
-    this.db = getDb(context);
+  constructor(env: AppEnv) {
+    this.db = getDb(env);
   }
 
   async upsert(value: { authProvider: string; profileId: string }) {

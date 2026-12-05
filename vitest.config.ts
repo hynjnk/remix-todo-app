@@ -1,18 +1,18 @@
-/// <reference types="vitest" />
-import react from "@vitejs/plugin-react";
-import { defineConfig } from "vite";
+import { defineConfig } from "vitest/config";
 
 export default defineConfig({
-  plugins: [react()],
-  css: { postcss: { plugins: [] } },
-  test: {
-    include: ["./app/**/*.test.{ts,tsx}"],
-    coverage: {
-      include: ["app/**/*.{ts,tsx}"],
-      all: true,
-    },
+  resolve: {
     alias: {
-      "~/": new URL("./app/", import.meta.url).pathname,
+      "~": new URL("./app", import.meta.url).pathname,
+    },
+  },
+  test: {
+    environment: "jsdom",
+    include: ["app/**/*.test.{ts,tsx}"],
+    setupFiles: ["./test/setup.ts"],
+    coverage: {
+      provider: "v8",
+      include: ["app/**/*.{ts,tsx}"],
     },
   },
 });

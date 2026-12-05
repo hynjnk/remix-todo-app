@@ -1,23 +1,39 @@
 {
-  "include": ["remix.env.d.ts", "**/*.ts", "**/*.tsx"],
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    ".react-router/types/**/*",
+    "worker-configuration.d.ts"
+  ],
+  "exclude": [
+    ".wrangler",
+    "build",
+    "coverage",
+    "node_modules",
+    "playwright-report",
+    "test-results"
+  ],
   "compilerOptions": {
     "lib": ["DOM", "DOM.Iterable", "ES2022"],
+    "types": ["vite/client", "node"],
+    "target": "ES2022",
+    "module": "ES2022",
+    "moduleResolution": "Bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
     "isolatedModules": true,
     "esModuleInterop": true,
-    "jsx": "react-jsx",
-    "moduleResolution": "Bundler",
     "resolveJsonModule": true,
-    "target": "ES2022",
-    "strict": true,
-    "allowJs": true,
     "forceConsistentCasingInFileNames": true,
-    "noUncheckedIndexedAccess": true,
+    "allowJs": false,
     "baseUrl": ".",
     "paths": {
-      "~/*": ["./app/*"],
+      "~/*": ["./app/*"]
     },
+    "rootDirs": [".", "./.react-router/types"],
     "skipLibCheck": true,
-    // Remix takes care of building everything in `remix build`.
     "noEmit": true,
-  },
+    "verbatimModuleSyntax": true
+  }
 }

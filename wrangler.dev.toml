@@ -1,0 +1,8 @@
+name = "remix-todo-app"
+compatibility_date = "2026-12-01"
+main = "./workers/app.ts"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "remix-todo-db"
+database_id = "local"
