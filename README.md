@@ -48,13 +48,13 @@ DISCORD_AUTH_CLIENT_SECRET="YOUR_DISCORD_CLIENT_SECRET"
 DISCORD_AUTH_CALLBACK_URL="http://localhost:5173/auth/discord/callback"
 ```
 
-Copy `wrangler.toml.example` to `wrangler.toml` and set the D1 `database_id` when you deploy.
+Copy `wrangler.toml.example` to `wrangler.toml`. The example uses `database_id = "local"` for local development and preview. Replace it with the real D1 database ID only when you deploy.
 
 ```sh
 cp wrangler.toml.example wrangler.toml
 ```
 
-`wrangler.dev.toml` is committed and used by the Vite dev server and type generation. `wrangler.toml` is local and used by the Pages CLI and D1 migrations. Keep the D1 database name in sync between the two files.
+`wrangler.dev.toml` is committed and used by the Vite dev server, local D1 migrations, and type generation. `wrangler.toml` is local and used by the Pages CLI. Keep `database_id = "local"` in both files for local development.
 
 ### Install and migrate
 
