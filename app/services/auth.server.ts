@@ -1,79 +1,110 @@
-import type { AppLoadContext, DataFunctionArgs } from "@remix-run/cloudflare";
+import { redirect, type ActionFunctionArgs } from "react-router";
 import { Authenticator } from "remix-auth";
-import {
-  DiscordStrategy,
-  DiscordStrategyDefaultName,
-  type DiscordProfile,
-} from "remix-auth-discord";
+import { OAuth2Strategy } from "remix-auth/oauth2";
+import { z } from "zod";
 
+import { getAppEnv } from "~/context";
+import type { AppEnv } from "~/env.server";
 import { getUserRepository } from "~/repositories/user.server";
-import { getSessionStorage } from "./session.server";
+import { commitSession, getSession } from "./session.server";
 
 export type AuthenticatedUser = {
   id: number;
   displayName: string;
 };
 
-// Create an instance of the authenticator, pass a generic with what
-// strategies will return and will store in the session
-let _authenticator: Authenticator<AuthenticatedUser> | undefined;
+const discordProfileSchema = z.object({
+  id: z.string(),
+  username: z.string(),
+  global_name: z.string().nullish(),
+});
 
-export const getAuthenticator = (context: AppLoadContext) => {
-  if (_authenticator) return _authenticator;
+type DiscordProfile = z.output<typeof discordProfileSchema>;
 
-  const sessionStorage = getSessionStorage(context);
-  _authenticator = new Authenticator<AuthenticatedUser>(sessionStorage);
-  _authenticator.use(getDiscordStrategy(context));
+export function getAuthenticator(env: AppEnv) {
+  if (!env.DISCORD_AUTH_CLIENT_ID || !env.DISCORD_AUTH_CLIENT_SECRET) {
+    throw new Error("Discord OAuth is not configured");
+  }
 
-  return _authenticator;
-};
+  return new Authenticator({
+    strategies: {
+      discord: new OAuth2Strategy<AuthenticatedUser>(
+        {
+          clientId: env.DISCORD_AUTH_CLIENT_ID,
+          clientSecret: env.DISCORD_AUTH_CLIENT_SECRET,
+          authorizationEndpoint: "https://discord.com/oauth2/authorize",
+          tokenEndpoint: "https://discord.com/api/oauth2/token",
+          redirectURI: env.DISCORD_AUTH_CALLBACK_URL,
+          scopes: ["identify"],
+          cookie: {
+            name: "discord_oauth",
+            httpOnly: true,
+            sameSite: "lax",
+            path: "/",
+            secure: import.meta.env.PROD,
+          },
+        },
+        async ({ tokens }) => {
+          const profile = await fetchDiscordProfile(tokens.accessToken());
+          const { id } = await getUserRepository(env).upsert({
+            authProvider: "discord",
+            profileId: profile.id,
+          });
 
-/**
- * This function authenticates the user. If the user is not authenticated,
- * it returns `null`.
- */
-export const getOptionalUser = async ({ context, request }: DataFunctionArgs) =>
-  getAuthenticator(context).isAuthenticated(request);
-
-/**
- * This function authenticates the user. If the user is not authenticated,
- * it redirects them to the login page.
- */
-export const getUser = async ({
-  context,
-  request,
-}: Pick<DataFunctionArgs, "context" | "request">) =>
-  getAuthenticator(context).isAuthenticated(request, {
-    failureRedirect: "/",
-  });
-
-const getDiscordStrategy = (context: AppLoadContext) => {
-  return new DiscordStrategy<AuthenticatedUser>(
-    {
-      clientID: context.env.DISCORD_AUTH_CLIENT_ID,
-      clientSecret: context.env.DISCORD_AUTH_CLIENT_SECRET,
-      callbackURL: context.env.DISCORD_AUTH_CALLBACK_URL,
-      scope: ["identify"],
+          return {
+            id,
+            displayName: profile.global_name ?? profile.username,
+          };
+        }
+      ),
     },
-    async ({
-      profile,
-      // No plan to use the provider API, so we only need the profile
-      // https://github.com/sergiodxa/remix-auth-oauth2/discussions/30#discussioncomment-3403767
-      // accessToken,
-      // refreshToken,
-      // extraParams,
-    }) => verifyDiscordProfile(DiscordStrategyDefaultName, profile, context)
-  );
-};
-
-const verifyDiscordProfile = async (
-  authProvider: typeof DiscordStrategyDefaultName,
-  profile: DiscordProfile,
-  context: AppLoadContext
-) => {
-  const { id } = await getUserRepository(context).upsert({
-    authProvider,
-    profileId: profile.id,
   });
-  return { id, displayName: profile.displayName };
-};
+}
+
+export async function fetchDiscordProfile(
+  accessToken: string
+): Promise<DiscordProfile> {
+  const response = await fetch("https://discord.com/api/users/@me", {
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+    },
+  });
+
+  if (!response.ok) {
+    throw new Error(`Discord profile request failed with ${response.status}`);
+  }
+
+  return discordProfileSchema.parse(await response.json());
+}
+
+type AuthArgs = Pick<ActionFunctionArgs, "request" | "context">;
+
+export async function getOptionalUser({ request, context }: AuthArgs) {
+  const env = getAppEnv(context);
+  const session = await getSession(request, env);
+
+  return session.get("user") ?? null;
+}
+
+export async function getUser({ request, context }: AuthArgs) {
+  const user = await getOptionalUser({ request, context });
+
+  if (!user) {
+    throw redirect("/");
+  }
+
+  return user;
+}
+
+export async function login(request: Request, context: AuthArgs["context"]) {
+  const env = getAppEnv(context);
+  const user = await getAuthenticator(env).authenticate("discord", request);
+  const session = await getSession(request, env);
+  session.set("user", user);
+
+  return redirect("/dashboard", {
+    headers: {
+      "Set-Cookie": await commitSession(session, env),
+    },
+  });
+}

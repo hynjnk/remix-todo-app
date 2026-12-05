@@ -1,12 +1,17 @@
-import type { ActionFunctionArgs } from "@remix-run/cloudflare";
-import { redirect } from "@remix-run/cloudflare";
+import { redirect, type ActionFunctionArgs } from "react-router";
 
-import { getAuthenticator } from "~/services/auth.server";
+import { getAppEnv } from "~/context";
+import { destroySession, getSession } from "~/services/session.server";
 
 export const loader = async () => redirect("/");
 
 export const action = async ({ request, context }: ActionFunctionArgs) => {
-  return getAuthenticator(context).logout(request, {
-    redirectTo: "/",
+  const env = getAppEnv(context);
+  const session = await getSession(request, env);
+
+  return redirect("/", {
+    headers: {
+      "Set-Cookie": await destroySession(session, env),
+    },
   });
 };

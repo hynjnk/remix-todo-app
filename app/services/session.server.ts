@@ -1,20 +1,51 @@
-import type { AppLoadContext, SessionStorage } from "@remix-run/cloudflare";
-import { createCookieSessionStorage } from "@remix-run/cloudflare";
+import { createCookieSessionStorage, type Session } from "react-router";
 
-// XXX Use Cloudflare KV to store the session
-let _sessionStorage: SessionStorage | undefined;
+import type { AppEnv } from "~/env.server";
 
-export const getSessionStorage = (context: AppLoadContext) => {
-  if (_sessionStorage) return _sessionStorage;
-  _sessionStorage = createCookieSessionStorage({
+type SessionUser = {
+  id: number;
+  displayName: string;
+};
+
+export type SessionData = {
+  user: SessionUser;
+};
+
+export type SessionFlashData = {
+  error: string;
+};
+
+export function createSessionStorage(secret: string, secure: boolean) {
+  return createCookieSessionStorage<SessionData, SessionFlashData>({
     cookie: {
-      name: "_session", // use any name you want here
-      sameSite: "lax", // this helps with CSRF
-      path: "/", // remember to add this so the cookie will work in all routes
-      httpOnly: true, // for security reasons, make this cookie http only
-      secrets: [context.env.SESSION_SECRET], // replace this with an actual secret
-      secure: process.env.NODE_ENV === "production", // enable this in prod only
+      name: "_session",
+      sameSite: "lax",
+      path: "/",
+      httpOnly: true,
+      secrets: [secret],
+      secure,
     },
   });
-  return _sessionStorage;
-};
+}
+
+export function getSessionStorage(env: AppEnv) {
+  return createSessionStorage(env.SESSION_SECRET, import.meta.env.PROD);
+}
+
+export function getSession(request: Request, env: AppEnv) {
+  return getSessionStorage(env).getSession(request.headers.get("Cookie"));
+}
+
+export function commitSession(
+  session: Session<SessionData, SessionFlashData>,
+  env: AppEnv
+) {
+  return getSessionStorage(env).commitSession(session);
+}
+
+export function destroySession(
+  session: Session<SessionData, SessionFlashData>,
+  env: AppEnv
+) {
+  return getSessionStorage(env).destroySession(session);
+}

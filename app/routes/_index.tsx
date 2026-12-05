@@ -1,25 +1,35 @@
-import { json, type LoaderFunctionArgs } from "@remix-run/cloudflare";
-import { Form, useLoaderData } from "@remix-run/react";
+import {
+  data,
+  Form,
+  redirect,
+  useLoaderData,
+  type LoaderFunctionArgs,
+} from "react-router";
+
 import { Button } from "~/components/ui/button";
-import { getAuthenticator } from "~/services/auth.server";
-import { getSessionStorage } from "~/services/session.server";
+import { getAppEnv } from "~/context";
+import { commitSession, getSession } from "~/services/session.server";
 
-// If the user is authenticated with `authenticator.isAuthenticated` and
-// redirect to the dashboard if it is or return null if it's not
-type LoaderError = { message: string } | null;
 export async function loader({ request, context }: LoaderFunctionArgs) {
-  // If the user is already authenticated redirect to `/` directly
-  const authenticator = getAuthenticator(context);
-  await authenticator.isAuthenticated(request, {
-    successRedirect: "/dashboard",
-  });
+  const env = getAppEnv(context);
+  const session = await getSession(request, env);
 
-  // https://github.com/remix-run/examples/blob/main/remix-auth-github/app/routes/_index.tsx#L10
-  const session = await getSessionStorage(context).getSession(
-    request.headers.get("Cookie")
+  if (session.get("user")) {
+    throw redirect("/dashboard");
+  }
+
+  const error = session.get("error");
+
+  return data(
+    { error: error ? { message: error } : null },
+    error
+      ? {
+          headers: {
+            "Set-Cookie": await commitSession(session, env),
+          },
+        }
+      : undefined
   );
-  const error = session.get(authenticator.sessionErrorKey) as LoaderError;
-  return json({ error });
 }
 
 export default function Index() {
@@ -32,8 +42,8 @@ export default function Index() {
           Remix Todo App
         </h1>
         <p className="mt-6 text-lg text-gray-700">
-          Simple todo app built with Remix and Drizzle ORM, hosted on Cloudflare
-          Pages and D1
+          Simple todo app built with React Router and Drizzle ORM, hosted on
+          Cloudflare Pages and D1
         </p>
       </div>
       <Form

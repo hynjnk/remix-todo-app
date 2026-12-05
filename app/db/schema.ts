@@ -12,9 +12,7 @@ export const users = sqliteTable(
       .notNull(),
     lastLoginAt: integer("last_login_at", { mode: "timestamp_ms" }),
   },
-  (table) => ({
-    unq: unique().on(table.authProvider, table.profileId),
-  })
+  (table) => [unique().on(table.authProvider, table.profileId)]
 );
 
 export const todos = sqliteTable("todos", {

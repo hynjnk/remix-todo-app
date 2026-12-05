@@ -1,22 +1,18 @@
-import type { AppLoadContext } from "@remix-run/cloudflare";
 import { and, desc, eq, isNotNull, isNull, sql } from "drizzle-orm";
+
 import { getDb } from "~/db/client.server";
 import { todos } from "~/db/schema";
+import type { AppEnv } from "~/env.server";
 
-let _todoRepository: TodoRepository | undefined;
-
-export const getTodoRepository = (context: AppLoadContext) => {
-  if (_todoRepository) return _todoRepository;
-
-  _todoRepository = new TodoRepository(context);
-  return _todoRepository;
-};
+export function getTodoRepository(env: AppEnv) {
+  return new TodoRepository(env);
+}
 
 class TodoRepository {
   private readonly db: ReturnType<typeof getDb>;
 
-  constructor(context: AppLoadContext) {
-    this.db = getDb(context);
+  constructor(env: AppEnv) {
+    this.db = getDb(env);
   }
 
   async list(userId: number, completed: boolean) {

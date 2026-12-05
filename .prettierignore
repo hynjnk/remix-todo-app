@@ -1,4 +1,10 @@
 node_modules
 
+/.react-router
+/build
+/coverage
+/playwright-report
+/test-results
 /public/build
 /migrations/meta
+/worker-configuration.d.ts

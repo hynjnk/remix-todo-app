@@ -1,10 +1,26 @@
-import type { LoaderFunctionArgs } from "@remix-run/cloudflare";
+import { redirect, type LoaderFunctionArgs } from "react-router";
 
-import { getAuthenticator } from "~/services/auth.server";
+import { getAppEnv } from "~/context";
+import { login } from "~/services/auth.server";
+import { commitSession, getSession } from "~/services/session.server";
 
 export const loader = async ({ request, context }: LoaderFunctionArgs) => {
-  return getAuthenticator(context).authenticate("discord", request, {
-    successRedirect: "/dashboard",
-    failureRedirect: "/",
-  });
+  try {
+    return await login(request, context);
+  } catch (error) {
+    if (error instanceof Response) {
+      return error;
+    }
+
+    console.error("Discord login failed", error);
+    const env = getAppEnv(context);
+    const session = await getSession(request, env);
+    session.flash("error", "Login failed");
+
+    return redirect("/", {
+      headers: {
+        "Set-Cookie": await commitSession(session, env),
+      },
+    });
+  }
 };

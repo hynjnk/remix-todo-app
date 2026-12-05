@@ -1,0 +1,14 @@
+name = "remix-todo-app-visual"
+compatibility_date = "2026-12-01"
+main = "./workers/app.ts"
+
+[vars]
+SESSION_SECRET = "visual-test-session-secret"
+DISCORD_AUTH_CLIENT_ID = "visual-test-client-id"
+DISCORD_AUTH_CLIENT_SECRET = "visual-test-client-secret"
+DISCORD_AUTH_CALLBACK_URL = "http://localhost:5174/auth/discord/callback"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "remix-todo-db-visual"
+database_id = "visual"

@@ -1,7 +1,8 @@
 name = "remix-todo-app"
-compatibility_date = "2023-12-07"
+compatibility_date = "2026-12-01"
+pages_build_output_dir = "./build/client"
 
 [[d1_databases]]
-binding = "DB" # i.e. available in your Worker on env.DB
+binding = "DB"
 database_name = "remix-todo-db"
 database_id = "DATABASE_ID"

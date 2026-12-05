@@ -1,10 +1,17 @@
-import type { ActionFunctionArgs } from "@remix-run/cloudflare";
-import { redirect } from "@remix-run/cloudflare";
+import { redirect, type ActionFunctionArgs } from "react-router";
 
-import { getAuthenticator } from "~/services/auth.server";
+import { login } from "~/services/auth.server";
 
 export const loader = async () => redirect("/");
 
 export const action = async ({ request, context }: ActionFunctionArgs) => {
-  return getAuthenticator(context).authenticate("discord", request);
+  try {
+    return await login(request, context);
+  } catch (error) {
+    if (error instanceof Response) {
+      return error;
+    }
+
+    throw error;
+  }
 };

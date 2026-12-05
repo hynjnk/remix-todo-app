@@ -1,81 +1,118 @@
 # Remix Todo App
 
-Simple todo app built with Remix and Drizzle ORM, hosted on Cloudflare Pages and D1
+Simple todo app built with React Router, Drizzle ORM, and Cloudflare Pages + D1.
 
 ![Demo](./docs/demo.gif)
 
-## Stacks
+## Stack
 
+- [React Router 8](https://reactrouter.com/) in framework mode (formerly Remix)
 - Cloudflare [Pages](https://pages.cloudflare.com/) + [D1](https://developers.cloudflare.com/d1/)
-- [Remix](https://remix.run/)
 - [Drizzle ORM](https://orm.drizzle.team/)
-- [remix-auth](https://github.com/sergiodxa/remix-auth), [remix-auth-discord](https://github.com/JonnyBnator/remix-auth-discord)
-- [CONFORM](https://conform.guide/)
-- [shadcn/ui](https://ui.shadcn.com/), [Tailwind CSS](https://tailwindcss.com/)
+- [remix-auth](https://github.com/sergiodxa/remix-auth) with Discord OAuth
+- [Conform](https://conform.guide/) and [Zod](https://zod.dev/)
+- [shadcn/ui](https://ui.shadcn.com/) and [Tailwind CSS 4](https://tailwindcss.com/)
+- [Vitest](https://vitest.dev/) and [Playwright](https://playwright.dev/) visual regression tests
+
+## Requirements
+
+- Node.js 22.22.2 or newer
+- A Discord OAuth application
+- A Cloudflare account with a D1 database for deployment
 
 ## Development
 
 ### Setup Discord OAuth
 
-First go to [the Discord Developer Portal](https://discord.com/developers/applications) to create a new application and get a client ID and secret. The client ID and secret are located in the OAuth2 Tab of your Application. Once you are there you can already add your first redirect URI.
-Add a redirect URI `http://localhost:8788/auth/discord/callback` for local development.
+Go to [the Discord Developer Portal](https://discord.com/developers/applications) and create an application. The client ID and secret are in the OAuth2 tab.
 
-You can find the detailed Discord OAuth Documentation [here](https://discord.com/developers/docs/topics/oauth2#oauth2).
+Add these redirect URIs:
 
-### Add enviroment variables, bindings
+- `http://localhost:5173/auth/discord/callback` for `npm run dev`
+- `http://localhost:8788/auth/discord/callback` for `npm run preview`
 
-Copy `.dev.vars.example` to `.dev.vars`.
+Set `DISCORD_AUTH_CALLBACK_URL` to the matching URL for the server you are running.
+
+### Environment variables and bindings
+
+Copy `.dev.vars.example` to `.dev.vars` and fill in the values.
 
 ```sh
 cp .dev.vars.example .dev.vars
 ```
 
-Edit the value of `SESSION_SECRET` and fill in the values for your Discord OAuth application.
-
 ```sh
 SESSION_SECRET="YOUR_SESSION_SECRET"
 DISCORD_AUTH_CLIENT_ID="YOUR_DISCORD_CLIENT_ID"
 DISCORD_AUTH_CLIENT_SECRET="YOUR_DISCORD_CLIENT_SECRET"
+DISCORD_AUTH_CALLBACK_URL="http://localhost:5173/auth/discord/callback"
 ```
 
-Copy `wrangler.toml.example` to `wrangler.toml`.
+Copy `wrangler.toml.example` to `wrangler.toml` and set the D1 `database_id` when you deploy.
 
 ```sh
 cp wrangler.toml.example wrangler.toml
 ```
 
-Edit the value of `database_id` if you going to deploy to Cloudflare Pages.
+`wrangler.dev.toml` is committed and used by the Vite dev server and type generation. `wrangler.toml` is local and used by the Pages CLI and D1 migrations. Keep the D1 database name in sync between the two files.
 
-```toml
-database_id = "YOUR_CLOUDFLARE_D1_DATABASE_ID"
-```
-
-### Install dependencies and migrate database
+### Install and migrate
 
 ```sh
 npm install
 npm run local:d1:migrations:apply
 ```
 
-### Start devlopment server
-
-You will be utilizing Wrangler for local development to emulate the Cloudflare runtime. This is already wired up in your package.json as the `dev` script:
+### Start the dev server
 
 ```sh
-# start the remix dev server and wrangler
 npm run dev
 ```
 
-Open up [http://127.0.0.1:8788](http://127.0.0.1:8788) and you should be ready to go!
+Open [http://localhost:5173](http://localhost:5173). The Cloudflare Vite plugin runs the app in the Workers runtime with the local D1 binding, so development matches production closely.
+
+### Preview the Pages build
+
+```sh
+npm run preview
+```
+
+This builds the app, removes the Workers deploy redirect that the Vite plugin writes, and serves the result with `wrangler pages dev` at [http://localhost:8788](http://localhost:8788). The `functions/[[path]].js` shim forwards static assets to Pages and sends app requests to the built React Router worker.
+
+## Tests
+
+```sh
+npm test          # Vitest route, action, and component tests
+npm run typecheck # wrangler types, React Router typegen, and tsc
+npm run lint
+npm run format:check
+```
+
+Visual regression tests use Playwright:
+
+```sh
+npx playwright install chromium
+npm run test:visual
+```
+
+The visual suite starts an isolated dev server with `wrangler.visual.toml`, seeds a separate local D1 database under `.wrangler/visual-state`, and compares screenshots in `test/visual/visual.spec.ts-snapshots/`. Update the baselines after an intentional UI change:
+
+```sh
+npm run test:visual:update
+```
+
+The snapshots are generated on Linux with Chromium. Regenerate them on the same platform where CI runs if you add CI.
 
 ## Deployment
 
-Cloudflare Pages are currently only deployable through their Git provider integrations.
+This project keeps the existing Cloudflare Pages deployment.
 
-If you don't already have an account, then [create a Cloudflare account here](https://dash.cloudflare.com/sign-up/pages) and after verifying your email address with Cloudflare, go to your dashboard and follow the [Cloudflare Pages deployment guide](https://developers.cloudflare.com/pages/framework-guides/deploy-anything).
+For Pages Git integration, set the build command to `npm run build` and the build output directory to `build/client`. Set `NODE_VERSION` to `22.22.2` or newer in the build environment variables. Configure the `DB` D1 binding and the `SESSION_SECRET`, `DISCORD_AUTH_CLIENT_ID`, `DISCORD_AUTH_CLIENT_SECRET`, and `DISCORD_AUTH_CALLBACK_URL` environment variables in the Pages project settings.
 
-Configure the "Build command" should be set to `npm run build`, and the "Build output directory" should be set to `public`.
+For a CLI deploy, fill in a real `database_id` in `wrangler.toml` and run:
 
-## Inspiration
+```sh
+npm run deploy
+```
 
-- [remix-d1-bullets](https://github.com/mizchi/remix-d1-bullets)
+Cloudflare recommends Workers for new projects. This app stays on Pages because that is the existing deployment target.
