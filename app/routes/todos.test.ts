@@ -54,14 +54,22 @@ describe("todos action", () => {
   test("rejects an empty todo", async () => {
     const result = await action(actionArgs(formRequest("")));
 
-    expect(result).toMatchObject({ status: "error" });
+    expect(result).toMatchObject({
+      status: "error",
+      error: { text: ["Required"] },
+    });
     expect(mocks.create).not.toHaveBeenCalled();
   });
 
   test("rejects a todo longer than the limit", async () => {
     const result = await action(actionArgs(formRequest("a".repeat(64))));
 
-    expect(result).toMatchObject({ status: "error" });
+    expect(result).toMatchObject({
+      status: "error",
+      error: {
+        text: ["Must be 63 characters or fewer"],
+      },
+    });
     expect(mocks.create).not.toHaveBeenCalled();
   });
 

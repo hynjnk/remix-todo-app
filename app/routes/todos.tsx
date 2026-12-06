@@ -8,7 +8,13 @@ import { getUser } from "~/services/auth.server";
 
 export const TODO_TEXT_MAX_LENGTH = 63;
 export const todoCreationSchema = z.object({
-  text: z.string().min(1).max(TODO_TEXT_MAX_LENGTH),
+  text: z
+    .string({ error: "Required" })
+    .min(1, "Required")
+    .max(
+      TODO_TEXT_MAX_LENGTH,
+      `Must be ${TODO_TEXT_MAX_LENGTH} characters or fewer`
+    ),
 });
 
 export const action = async ({ request, context }: ActionFunctionArgs) => {

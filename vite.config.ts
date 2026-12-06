@@ -20,4 +20,7 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  optimizeDeps: {
+    entries: ["./app/entry.client.tsx", "./app/routes/**/*.tsx"],
+  },
 });
